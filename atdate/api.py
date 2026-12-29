@@ -82,47 +82,36 @@ class AtDateTransformer(Transformer):  # type: ignore
     def _now(self, matches: List[str]) -> datetime:
         return self.now
 
+    def _set_clock_time(self, hour: int, minute: int) -> datetime:
+        self.datetime_params.update(hour=hour, minute=minute, second=0)
+        dt = self.date_time
+        if self._check_if_next_day(hour, minute):
+            dt += timedelta(days=1)
+            # A following increment must start from the rolled-over date.
+            self.datetime_params.update(year=dt.year, month=dt.month, day=dt.day)
+        return dt
+
     def _hr24clock_hr_min(self, matches: List[str]) -> datetime:
         hour = int(matches[0][:2])
         minute = int(matches[0][2:] or 0)
-        next_day = self._check_if_next_day(hour, minute)
-        self.datetime_params["day"] += next_day
-        self.datetime_params["hour"] = hour
-        self.datetime_params["minute"] = minute
-        self.datetime_params["second"] = 0
-        return self.date_time
+        return self._set_clock_time(hour, minute)
 
     def _iso_time(self, matches: List[str]) -> datetime:
         hour = int(matches[0])
         minute = int(matches[1])
-        next_day = self._check_if_next_day(hour, minute)
-        self.datetime_params["day"] += next_day
-        self.datetime_params["hour"] = hour
-        self.datetime_params["minute"] = minute
-        self.datetime_params["second"] = 0
-        return self.date_time
+        return self._set_clock_time(hour, minute)
 
     def _wallclock_hr_min_am_pm(self, matches: List[str]) -> datetime:
         am_pm = matches[1]
         hour = int(matches[0][:2]) % 12 + 12 * int(am_pm == "pm")
         minute = int(matches[0][2:] or 0)
-        next_day = self._check_if_next_day(hour, minute)
-        self.datetime_params["day"] += next_day
-        self.datetime_params["hour"] = hour
-        self.datetime_params["minute"] = minute
-        self.datetime_params["second"] = 0
-        return self.date_time
+        return self._set_clock_time(hour, minute)
 
     def _wallclock_hour_minute_am_pm(self, matches: List[str]) -> datetime:
         am_pm = matches[2]
         hour = int(matches[0]) % 12 + 12 * int(am_pm == "pm")
         minute = int(matches[1])
-        next_day = self._check_if_next_day(hour, minute)
-        self.datetime_params["day"] += next_day
-        self.datetime_params["hour"] = hour
-        self.datetime_params["minute"] = minute
-        self.datetime_params["second"] = 0
-        return self.date_time
+        return self._set_clock_time(hour, minute)
 
     def _noon(self, matches: List[str]) -> datetime:
         next_day = timedelta(days=self._check_if_next_day(12, 0))
@@ -146,7 +135,7 @@ class AtDateTransformer(Transformer):  # type: ignore
         next_year = self._check_if_next_year(month, day)
         self.datetime_params["day"] = day
         self.datetime_params["month"] = month
-        self.datetime_params["year"] += next_year
+        self.datetime_params["year"] = self.now.year + next_year
         return self.date_time
 
     def _month_number_day_number(self, matches: List[str]) -> datetime:
@@ -154,7 +143,7 @@ class AtDateTransformer(Transformer):  # type: ignore
         next_year = self._check_if_next_year(month, day)
         self.datetime_params["day"] = day
         self.datetime_params["month"] = month
-        self.datetime_params["year"] += next_year
+        self.datetime_params["year"] = self.now.year + next_year
         return self.date_time
 
     def _month_number_day_number_year_number(self, matches: List[str]) -> datetime:
@@ -169,7 +158,7 @@ class AtDateTransformer(Transformer):  # type: ignore
         next_year = self._check_if_next_year(month, day)
         self.datetime_params["day"] = day
         self.datetime_params["month"] = month
-        self.datetime_params["year"] += next_year
+        self.datetime_params["year"] = self.now.year + next_year
         return self.date_time
 
     def _day_number_month_number_year_number(self, matches: List[str]) -> datetime:
